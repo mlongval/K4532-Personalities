@@ -1,0 +1,29 @@
+#!/bin/sh
+# Start the Commodore 64 + VIC-II Kawari personality: this is run/kawari.
+# x64sc from Randy Rossi's VICE fork (tools/build-kawari.sh, VICE 3.7.1):
+# the C64 with the Kawari's extensions -- 64K of VRAM, the 80-column mode,
+# the extra hires modes, DMA/blitter, its own RGB/YUV palette registers.
+# Runs from the image at /opt/personalities/kawari (mounted on the stick,
+# unpacked in the C-RV32 pod).  Doc, 2026-11-30.
+#
+# Saved things live in ~/personalities/kawari: VICE's settings for this
+# machine (vicerc there, its own -- VICE 3.7.1's settings are not 3.10's,
+# so it does not share ~/.config/vice with the c64 personality), and the
+# Kawari's disks: kawari_util_1.6.d64 in drive 8 at start (LOAD"*",8,1 --
+# 80COL-51200 on it turns on the 80 columns; CONFIG, RGBED, the tests),
+# kawari_demo_1.d64 in drive 9 (its pictures GROGU-IMG and HORSE-IMG, BALL,
+# SPLIT320, RACER80: LOAD"GROGU-IMG",9,1), and the two Kawari Inside demo
+# disks beside them (F12 -> attach in drive 8: it wants the 1541).
+# F12: VICE's own menu (Quit emulator brings the Chooser back).
+V=/opt/personalities/kawari
+export LD_LIBRARY_PATH=$V/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+D=$HOME/personalities/kawari; mkdir -p "$D"; cd "$D" || exit 1
+RC=$D/vicerc
+saved() { [ -f "$RC" ] && sed -n '/^\[C64SC\]/,/^\[/p' "$RC" | grep -q "^$1="; }
+set -- -config "$RC" -sounddev alsa "$@"
+saved KeymapIndex || set -- -keymap 0 "$@"                   # by symbol, as the c64 personality
+u=$(ls "$D"/kawari_util_*.d64 2>/dev/null | tail -n1)
+[ -n "$u" ] && set -- -8 "$u" "$@"
+m=$(ls "$D"/kawari_demo_*.d64 2>/dev/null | tail -n1)
+[ -n "$m" ] && set -- -drive9type 1541 -9 "$m" "$@"
+exec $V/bin/x64sc -VICIIfull "$@"

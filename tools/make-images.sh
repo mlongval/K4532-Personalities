@@ -6,12 +6,15 @@
 #   work/out/personalities/amiga.squashfs  amiberry + 2 Kickstarts + libs
 #   work/out/personalities/x16.squashfs    x16emu + the X16 ROM (r49)
 #   work/out/personalities/apple2.squashfs sa2 (AppleWin, its ROMs inside)
+#   work/out/personalities/kawari.squashfs x64sc with the VIC-II Kawari (its
+#                                          own VICE 3.7.1, build-kawari.sh)
 #   work/out/personalities/*.list          name<TAB>title, one per personality
 #   work/out/home/personalities/<name>/    floppies, the A1200's DH0 -- these
 #                                          go to the disk (p4), never to RAM
 #
 # Libraries: whatever the binaries need that the K4510x base does not have
-# (asked of k4510-base-mimic, built from the K4510 repo's packages.list) is
+# (asked of k4510-base-mimic, built from the K4510 repo's packages.list, or
+# of BASE_IMAGE: e.g. localhost/k4532, the C-RV32 pod's own image) is
 # copied from the builder into the image's lib/.  Same Debian, same versions.
 #
 #   tools/make-images.sh             every family but the sidelined Amiga
@@ -33,7 +36,7 @@ if want amiga; then
     for f in "$KS31" "$WB"; do [ -e "$f" ] || { echo "make-images.sh: missing $f (set it in local.cfg)"; exit 1; }; done
 fi
 if [ -z "$FAMS" ]; then
-    FAMS="vice x16 apple2"                          # the Amiga sidelined (Doc, 2026-10-20): only when asked for
+    FAMS="vice x16 apple2 kawari"                   # the Amiga sidelined (Doc, 2026-10-20): only when asked for
     for fam in $FAMS; do rm -rf "$IMG/$fam" "$OUT/personalities/$fam".*; done; ALL=1
 else
     for fam in $FAMS; do rm -rf "$IMG/$fam" "$OUT/personalities/$fam".*; done; ALL=
@@ -132,6 +135,31 @@ rm -rf "$OUT/home/personalities/apple2"; mkdir -p "$OUT/home/personalities/apple
 cp $S/disks/* "$OUT/home/personalities/apple2/"
 fi
 
+# --- kawari: the C64 with the VIC-II Kawari (tools/build-kawari.sh), x64sc
+# and c1541 alone; its utility and demo disks (Kawari's own releases, GPL-3)
+# go to the disk with the starting files, the utility disk in drive 8 at
+# start (80COL-51200.PRG, the 80-column mode, is on it)
+if want kawari; then
+K=$IMG/kawari; S=$W/stage/kawari/opt/personalities/kawari
+mkdir -p $K/bin $K/lib $K/run $K/share/vice
+cp $S/bin/x64sc $S/bin/c1541 $K/bin/
+for d in C64 DRIVES PRINTER common; do [ -d $S/share/vice/$d ] && cp -a $S/share/vice/$d $K/share/vice/; done
+cp "$HERE/machine/kawari/run" $K/run/kawari; cp "$HERE/machine/kawari/list" $K/list
+KREL=${KAWARI_RELEASE:-v1.20}             # 2026-11-26
+KD=$W/kawari-disks/$KREL; mkdir -p $KD
+for f in kawari_util_1.6.d64 kawari_demo_1.d64; do
+    [ -s $KD/$f ] || curl -fsSL -o $KD/$f "https://github.com/randyrossi/vicii-kawari/releases/download/$KREL/$f"
+done
+# and the Kawari Inside demo, two disks (v1.19's release; it wants a real
+# 1541: drive 8, true drive emulation, which VICE has on by default)
+[ -s $W/kawari-disks/kawari_inside.zip ] || curl -fsSL -o $W/kawari-disks/kawari_inside.zip \
+    "https://github.com/randyrossi/vicii-kawari/releases/download/v1.19/kawari_inside.zip"
+rm -rf "$OUT/home/personalities/kawari"; mkdir -p "$OUT/home/personalities/kawari"
+cp $KD/*.d64 "$OUT/home/personalities/kawari/"
+python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' \
+    $W/kawari-disks/kawari_inside.zip "$OUT/home/personalities/kawari/"
+fi
+
 for fam in vice amiga; do
     want $fam || continue
     for n in $(cut -f1 $IMG/$fam/list); do ln -s $fam $IMG/$fam/run/$n; done
@@ -144,7 +172,7 @@ podman run --rm -v "$W:/work:Z" personalities-builder sh -c '
     cd /work/img && find '"$FAMS"' -type f \( -path "*/bin/*" -o -name "*.so*" \) -exec sh -c "file -b \"\$1\" | grep -q ELF && strip --strip-unneeded \"\$1\"" _ {} \;'
 for fam in $FAMS; do
     for pass in 1 2 3 4 5; do
-        missing=$(podman run --rm -v "$IMG/$fam:/opt/personalities/$fam:ro,Z" k4510-base-mimic sh -c "
+        missing=$(podman run --rm --entrypoint sh -v "$IMG/$fam:/opt/personalities/$fam:ro,Z" "${BASE_IMAGE:-k4510-base-mimic}" -c "
             export LD_LIBRARY_PATH=/opt/personalities/$fam/lib:/opt/personalities/$fam/lib/amiberry
             find /opt/personalities/$fam -type f \( -path '*/bin/*' -o -name '*.so*' -o -path '*/lib/gcc/*' -perm -u+x \) | while read f; do ldd \"\$f\" 2>/dev/null; done" \
             | awk '/not found/{print $1}' | sort -u)

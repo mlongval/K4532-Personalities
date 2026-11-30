@@ -22,6 +22,7 @@ Pi bare-metal glue around VICE 3.3; upstream VICE's SDL UI is the better fit.)
 | apple2 (the enhanced //e at first; ][, ][+, //e; Disk II in slot 6) | AppleWin's sa2 (Linux SDL2 frontend, github.com/audetto/AppleWin), plain renderer | `apple2.squashfs` ~3 MB |
 | a1200, sidelined (KS 3.1, WB 3.1 on DH0, Work 20 MB on DH1; the A500 went 2026-10-12) | Amiberry 8.3.0, SDL3, no OpenGL | `amiga.squashfs` ~18 MB |
 | x16 (Commander X16, ROM r49; drive 8 = `~/personalities/x16`) | x16emu r49, SDL2 | `x16.squashfs` ~0.2 MB |
+| kawari (the C64 with the VIC-II Kawari: 64K VRAM, 80 columns, extra hires modes, DMA/blitter; its utility disk in drive 8, the demo disk beside it -- Kawari v1.20) | Randy Rossi's VICE fork ([vicii-kawari-vice](https://github.com/randyrossi/vicii-kawari-vice), VICE 3.7.1, commit 290361e), x64sc, SDL2, VICE's own window (the K4510 placement patch is 3.10's) | `kawari.squashfs` ~1.6 MB |
 
 Quitting back to the K4510: VICE and Amiberry F12 -> Quit; the X16 F12 ->
 Exit to the K4510 (our menu: also Reset, Warp, Placement, Scale, Sidebar), Alt+F4, or
@@ -189,6 +190,12 @@ VIC-20 and Plus/4 are sidelined (Doc, 2026-10-08).
     podman run --rm -v $PWD/work:/work:Z -v $PWD/tools:/tools:ro personalities-builder sh /tools/build-amiberry.sh
     podman run --rm -v $PWD/work:/work:Z -v $PWD/tools:/tools:ro personalities-builder sh /tools/build-x16.sh
     podman run --rm -v $PWD/work:/work:Z -v $PWD/tools:/tools:ro personalities-builder sh /tools/build-apple2.sh
+    podman run --rm -v $PWD/work:/work:Z -v $PWD/tools:/tools:ro personalities-builder sh /tools/build-kawari.sh
+    # (Fedora/SELinux: tools:ro,Z -- without the Z the container cannot read /tools)
+    # BASE_IMAGE=localhost/k4532 tools/make-images.sh kawari: checks the libraries
+    # against the C-RV32 pod's own image instead of k4510-base-mimic
+    # The C-RV32 pod (K4532 repo, linux/podman.sh personalities) unpacks
+    # work/out's images into its volume and runs the Chooser: podman.sh chooser
     tools/curate-c64.sh; tools/get-robots.sh   # software for ~/personalities
     tools/make-images.sh             # -> work/out/{personalities,home}: vice, x16, apple2 (make-images.sh amiga: the sidelined one alone)
     tools/test-personality.sh c64    # -> work/shots/c64.jpg (Xvfb on the base stand-in)
