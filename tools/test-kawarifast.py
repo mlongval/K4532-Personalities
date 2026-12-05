@@ -102,7 +102,14 @@ basic = open(ROMS + ('basic-%s.bin' % pair if fast else 'basic-901226-01.bin'), 
 kernal = open(ROMS + ('kernal-%s.bin' % pair if fast else 'kernal-901227-03.bin'), 'rb').read()
 check('%s: the BASIC ROM in the machine' % NAME, m.mem(0xA000, 0xBFFF) == basic)
 check('%s: the KERNAL ROM in the machine' % NAME, m.mem(0xE000, 0xFFFF) == kernal)
-check('boots to 38911 BASIC BYTES FREE', any('38911' in l for l in m.screen()))
+ext = fast and pair == 'kawari' and os.path.exists(ROMS + 'kawari-ext.bin')
+if ext:
+    check('%s: the extension ROM at $8000' % NAME, m.mem(0x8000, 0x9FFF) == open(ROMS + 'kawari-ext.bin', 'rb').read())
+    check('boots as C-64 KAWARI FAST, 30719 BASIC BYTES FREE',
+          any('c-64 kawari fast' in l for l in m.screen()) and any('30719' in l for l in m.screen()))
+    check('yellow on blue', m.mem(0x0286, 0x0286)[0] == 7 and m.mem(0xD800, 0xD800 + 80)[45] & 15 == 7)
+else:
+    check('boots to 38911 BASIC BYTES FREE', any('38911' in l for l in m.screen()))
 
 # the directory of the utility disk in drive 8, timed
 b = m.brk(0xA7E1)
@@ -134,8 +141,16 @@ if fast and pair == 'kawari':
     m.type('\\x93sys61145,3:sys61148,0:sys61154,300,150,7:sys61157,300,150:a=peek(780)')
     m.type('b=peek(53303):sys61145,0:print"g=";a;b;peek(53303)')
     check('Kawari routines: mode, clear, plot, point, back', any(l.startswith('g= 7  80  0') for l in m.screen()))
-    m.type('\\x93load"kwdemo",10')
-    check('the demo loads from drive 10', not any('error' in l for l in m.screen()))
+if ext:
+    m.type('\\x93graphic3,0:line0,0,319,199,5:circle160,100,40,2:a=point(160,100)')
+    m.type('b=point(200,100):fill10,10,20,20,3:text30,30,"hi",1:c=point(15,15)')
+    m.type('graphic0:print"k=";a;b;c')
+    check('keywords: GRAPHIC LINE CIRCLE FILL TEXT POINT', any(l.startswith('k= 5  2  3') for l in m.screen()))
+    m.type('\\x93graphic1:print"eighty":poke780,peek(53303):graphic0')
+    check('GRAPHIC 1: the 80-column mode, and back', m.mem(780, 780)[0] == 0x11 and not any('error' in l for l in m.screen()))
+    m.type('\\x93load"menu",10')
+    check('the demo menu loads from drive 10', not any('error' in l for l in m.screen()))
+    m.type('new')
 
 m.type('\\x93a$="":fori=1to9:a$=a$+"ab":next:print"s=";a$;sqr(144)')
 check('strings and SQR', any(l.startswith('s=' + 'ab' * 9 + ' 12') for l in m.screen()))

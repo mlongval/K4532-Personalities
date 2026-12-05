@@ -31,9 +31,13 @@ RC=$D/vicerc
 if [ "$(basename "$0")" = kawarifast ]; then
     RC=$D/vicerc-fast
     R=fast; [ -f $V/share/vice/C64/kernal-kawari.bin ] && R=kawari   # the pair with the Kawari routines:
-    # BASIC's multiply by the chip; SYS 61145,3 a 320x200x16 picture, SYS 61148,c clear,
-    # SYS 61154,x,y,c plot, SYS 61145,0 back (STOP-RESTORE too).  Its demo: LOAD"KWDEMO",10
+    # it starts as "C-64 KAWARI FAST", yellow on blue, the chip's registers open.  BASIC's * and /
+    # go through the chip.  With the extension ROM (8K at $8000: 30719 bytes free) there are
+    # keywords: GRAPHIC 3,0 a 320x200x16 picture, LINE, BOX, FILL, CIRCLE, TEXT, COPY, SCROLL,
+    # PALETTE, POINT( ), GRAPHIC 1 the 80 columns, GRAPHIC 0 back (STOP-RESTORE too).
+    # A demo of each: LOAD"MENU",10 and RUN
     set -- -basic $V/share/vice/C64/basic-$R.bin -kernal $V/share/vice/C64/kernal-$R.bin "$@"
+    [ $R = kawari ] && [ -f $V/share/vice/C64/kawari-ext.bin ] && set -- -cart8 $V/share/vice/C64/kawari-ext.bin "$@"
     [ -f "$D/kawarifast.d64" ] && set -- -drive10type 1541 -10 "$D/kawarifast.d64" "$@"
     # (drive 8 as the 1541 that ROM is for, its true emulation on: the
     # fast protocol is spoken between the two ROMs, bit by bit)
