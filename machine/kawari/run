@@ -30,7 +30,11 @@ RC=$D/vicerc
 # disks run at the stock speed.  Tape images do not work here.
 if [ "$(basename "$0")" = kawarifast ]; then
     RC=$D/vicerc-fast
-    set -- -basic $V/share/vice/C64/basic-fast.bin -kernal $V/share/vice/C64/kernal-fast.bin "$@"
+    R=fast; [ -f $V/share/vice/C64/kernal-kawari.bin ] && R=kawari   # the pair with the Kawari routines:
+    # BASIC's multiply by the chip; SYS 61145,3 a 320x200x16 picture, SYS 61148,c clear,
+    # SYS 61154,x,y,c plot, SYS 61145,0 back (STOP-RESTORE too).  Its demo: LOAD"KWDEMO",10
+    set -- -basic $V/share/vice/C64/basic-$R.bin -kernal $V/share/vice/C64/kernal-$R.bin "$@"
+    [ -f "$D/kawarifast.d64" ] && set -- -drive10type 1541 -10 "$D/kawarifast.d64" "$@"
     # (drive 8 as the 1541 that ROM is for, its true emulation on: the
     # fast protocol is spoken between the two ROMs, bit by bit)
     [ -f "$D/dos1541-fast.bin" ] && set -- -drive8type 1541 -drive8truedrive -dos1541 "$D/dos1541-fast.bin" "$@"

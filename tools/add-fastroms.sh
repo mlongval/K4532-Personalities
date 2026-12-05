@@ -1,7 +1,8 @@
 #!/bin/sh
 # Add the "kawarifast" personality to a Kawari image tree: the same C64 +
 # VIC-II Kawari, started with the fast ROM pair (KERNAL without tape and
-# RS-232 and with a fast serial bus; BASIC V2 with its slow spots fixed).
+# RS-232 and with a fast serial bus; BASIC V2 with its slow spots fixed;
+# routines for the Kawari's multiply and hi-res modes).
 #
 #   tools/add-fastroms.sh IMAGE_TREE HOME_FILES     (make-images.sh calls it)
 #
@@ -26,6 +27,16 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 # patch.py checks the SHA-1 of the stock ROMs going in and of the pair coming out
 python3 "$FASTROMS/tools/patch.py" apply "$C/basic-901226-01.bin" "$C/kernal-901227-03.bin" "$T" >/dev/null
 cp "$T/basic-fast.bin" "$T/kernal-fast.bin" "$C/"
+# the pair with the Kawari routines (the chip's multiply in BASIC, mode /
+# clear / plot / point for the hi-res modes), when the project has it:
+# run/kawarifast then starts that one
+if [ -f "$T/basic-kawari.bin" ] && [ -f "$T/kernal-kawari.bin" ]; then
+    cp "$T/basic-kawari.bin" "$T/kernal-kawari.bin" "$C/"
+fi
+# its demo disk (LOAD"KWDEMO",10 -- our own program) to the starting files
+if [ -f "$FASTROMS/fastkawari/demo/kawarifast.d64" ]; then
+    mkdir -p "$HOMEOUT"; cp "$FASTROMS/fastkawari/demo/kawarifast.d64" "$HOMEOUT/"
+fi
 ln -sf kawari "$K/run/kawarifast"
 grep -q '^kawarifast	' "$K/list" || printf 'kawarifast\tCommodore 64 + Kawari, fast ROMs\n' >> "$K/list"
 if [ -n "$FASTDRIVE_1541" ] && [ -f "$FASTDRIVE_1541" ]; then

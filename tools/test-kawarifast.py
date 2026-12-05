@@ -96,8 +96,10 @@ if 'a480' not in m.cmd('r').lower():
 m.cmd('del %d' % b)
 
 fast = NAME == 'kawarifast'
-basic = open(ROMS + ('basic-fast.bin' if fast else 'basic-901226-01.bin'), 'rb').read()
-kernal = open(ROMS + ('kernal-fast.bin' if fast else 'kernal-901227-03.bin'), 'rb').read()
+import os
+pair = 'kawari' if os.path.exists(ROMS + 'kernal-kawari.bin') else 'fast'
+basic = open(ROMS + ('basic-%s.bin' % pair if fast else 'basic-901226-01.bin'), 'rb').read()
+kernal = open(ROMS + ('kernal-%s.bin' % pair if fast else 'kernal-901227-03.bin'), 'rb').read()
 check('%s: the BASIC ROM in the machine' % NAME, m.mem(0xA000, 0xBFFF) == basic)
 check('%s: the KERNAL ROM in the machine' % NAME, m.mem(0xE000, 0xFFFF) == kernal)
 check('boots to 38911 BASIC BYTES FREE', any('38911' in l for l in m.screen()))
@@ -118,7 +120,7 @@ check('LOAD"$",8 and LIST show the utility disk', any('blocks free' in l.lower()
 # the Kawari's hardware multiply: 300 * 200, before and after "VIC2"
 def mul():
     m.type('\\x93d=53295:poked,1:poked+1,44:poked+2,0:poked+3,200:poked+4,0')
-    m.type('print"r=";peek(d+2)*256+peek(d+3)')
+    m.type('h=peek(d+2):l=peek(d+3):print"r=";h*256+l')   # read first: the Kawari pair's own * uses these registers
     for l in m.screen():
         x = re.match(r'r= *(\d+)', l)
         if x:
@@ -127,6 +129,13 @@ before = mul()
 m.type('poke53311,86:poke53311,73:poke53311,67:poke53311,50')
 after = mul()
 check('Kawari multiply 300*200 after "VIC2"', after == 60000, '(%s before it, %s after)' % (before, after))
+
+if fast and pair == 'kawari':
+    m.type('\\x93sys61145,3:sys61148,0:sys61154,300,150,7:sys61157,300,150:a=peek(780)')
+    m.type('b=peek(53303):sys61145,0:print"g=";a;b;peek(53303)')
+    check('Kawari routines: mode, clear, plot, point, back', any(l.startswith('g= 7  80  0') for l in m.screen()))
+    m.type('\\x93load"kwdemo",10')
+    check('the demo loads from drive 10', not any('error' in l for l in m.screen()))
 
 m.type('\\x93a$="":fori=1to9:a$=a$+"ab":next:print"s=";a$;sqr(144)')
 check('strings and SQR', any(l.startswith('s=' + 'ab' * 9 + ' 12') for l in m.screen()))
