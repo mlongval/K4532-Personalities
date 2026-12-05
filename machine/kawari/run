@@ -1,5 +1,6 @@
 #!/bin/sh
-# Start the Commodore 64 + VIC-II Kawari personality: this is run/kawari.
+# Start the Commodore 64 + VIC-II Kawari personality: this is run/kawari
+# (and run/kawarifast, the same with the fast ROMs: see below).
 # x64sc from Randy Rossi's VICE fork (tools/build-kawari.sh, VICE 3.7.1):
 # the C64 with the Kawari's extensions -- 64K of VRAM, the 80-column mode,
 # the extra hires modes, DMA/blitter, its own RGB/YUV palette registers.
@@ -19,6 +20,21 @@ V=/opt/personalities/kawari
 export LD_LIBRARY_PATH=$V/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
 D=$HOME/personalities/kawari; mkdir -p "$D"; cd "$D" || exit 1
 RC=$D/vicerc
+# run/kawarifast is a link to this file: the same machine with the fast ROM
+# pair (tools/add-fastroms.sh made it from the stock ROMs: no tape, no
+# RS-232, fast serial bus; BASIC with a one-sweep string collector and
+# remembered GOTO lines and variables).  Its own settings file, so that
+# saving them there never hands these ROMs to the plain Kawari.  With
+# dos1541-fast.bin beside the disks (a 1541 ROM that speaks the fast serial
+# protocol -- yours to bring) LOAD is about six times faster; without it,
+# disks run at the stock speed.  Tape images do not work here.
+if [ "$(basename "$0")" = kawarifast ]; then
+    RC=$D/vicerc-fast
+    set -- -basic $V/share/vice/C64/basic-fast.bin -kernal $V/share/vice/C64/kernal-fast.bin "$@"
+    # (drive 8 as the 1541 that ROM is for, its true emulation on: the
+    # fast protocol is spoken between the two ROMs, bit by bit)
+    [ -f "$D/dos1541-fast.bin" ] && set -- -drive8type 1541 -drive8truedrive -dos1541 "$D/dos1541-fast.bin" "$@"
+fi
 saved() { [ -f "$RC" ] && sed -n '/^\[C64SC\]/,/^\[/p' "$RC" | grep -q "^$1="; }
 set -- -config "$RC" -sounddev alsa "$@"
 saved KeymapIndex || set -- -keymap 0 "$@"                   # by symbol, as the c64 personality

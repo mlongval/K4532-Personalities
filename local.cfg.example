@@ -14,3 +14,11 @@ C64_COLLECTION="$HOME/Emulation"
 # The K4532 machine tools/deploy-dell.sh copies to (the user is still k4510
 # until the K4532 repo's PLAN.md step 5 part B).
 DEPLOY_HOST="k4510@k4510.local"
+
+# Optional: the fast-ROM project's checkout (tools/patch.py, patches/*.ips).
+# With it the Kawari image also holds "kawarifast": the same machine started
+# with a fast KERNAL + BASIC pair, patched at build time from the stock ROMs
+# in the image.  FASTDRIVE_1541: a 1541 ROM that speaks the fast serial
+# protocol (yours to bring; it goes to the starting files, not the image).
+#FASTROMS="$HOME/Repositories/VICE_Projects/c64-basic-rom"
+#FASTDRIVE_1541="$HOME/roms/fast-1541.bin"

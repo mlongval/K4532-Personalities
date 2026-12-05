@@ -23,6 +23,7 @@ Pi bare-metal glue around VICE 3.3; upstream VICE's SDL UI is the better fit.)
 | a1200, sidelined (KS 3.1, WB 3.1 on DH0, Work 20 MB on DH1; the A500 went 2026-10-12) | Amiberry 8.3.0, SDL3, no OpenGL | `amiga.squashfs` ~18 MB |
 | x16 (Commander X16, ROM r49; drive 8 = `~/personalities/x16`) | x16emu r49, SDL2 | `x16.squashfs` ~0.2 MB |
 | kawari (the C64 with the VIC-II Kawari: 64K VRAM, 80 columns, extra hires modes, DMA/blitter; its utility disk in drive 8, the demo disk beside it -- Kawari v1.20) | Randy Rossi's VICE fork ([vicii-kawari-vice](https://github.com/randyrossi/vicii-kawari-vice), VICE 3.7.1, commit 290361e), x64sc, SDL2, VICE's own window (the K4510 placement patch is 3.10's) | `kawari.squashfs` ~1.6 MB |
+| kawarifast, when the image is built with `FASTROMS` in `local.cfg` (the same C64 + Kawari started with a fast ROM pair: KERNAL without tape and RS-232 and with a fast serial bus, BASIC V2 with a one-sweep string collector, remembered GOTO lines and variables, a quicker SQR; the pair is made at build time by patching the stock ROMs in the image, `tools/add-fastroms.sh`; a fast-protocol 1541 ROM of your own, `FASTDRIVE_1541`, goes to `~/personalities/kawari/dos1541-fast.bin` and makes LOAD quicker; settings in their own `vicerc-fast`; no tape images) | the Kawari image's x64sc | in `kawari.squashfs` (+16 KB) |
 
 Quitting back to the K4510: VICE and Amiberry F12 -> Quit; the X16 F12 ->
 Exit to the K4510 (our menu: also Reset, Warp, Placement, Scale, Sidebar), Alt+F4, or
@@ -194,6 +195,9 @@ VIC-20 and Plus/4 are sidelined (Doc, 2026-10-08).
     # (Fedora/SELinux: tools:ro,Z -- without the Z the container cannot read /tools)
     # BASE_IMAGE=localhost/k4532 tools/make-images.sh kawari: checks the libraries
     # against the C-RV32 pod's own image instead of k4510-base-mimic
+    # FASTROMS=... in local.cfg (see local.cfg.example): the Kawari image also
+    # gets kawarifast; tools/test-kawarifast.sh checks both by text (ROMs in
+    # the running machine, the disk directory timed, the Kawari's multiply)
     # The C-RV32 pod (K4532 repo, linux/podman.sh personalities) unpacks
     # work/out's images into its volume and runs the Chooser: podman.sh chooser
     tools/curate-c64.sh; tools/get-robots.sh   # software for ~/personalities

@@ -8,6 +8,9 @@
 #   work/out/personalities/apple2.squashfs sa2 (AppleWin, its ROMs inside)
 #   work/out/personalities/kawari.squashfs x64sc with the VIC-II Kawari (its
 #                                          own VICE 3.7.1, build-kawari.sh)
+#                                          and, with FASTROMS in local.cfg,
+#                                          the same with the fast ROM pair
+#                                          (kawarifast, add-fastroms.sh)
 #   work/out/personalities/*.list          name<TAB>title, one per personality
 #   work/out/home/personalities/<name>/    floppies, the A1200's DH0 -- these
 #                                          go to the disk (p4), never to RAM
@@ -158,6 +161,9 @@ rm -rf "$OUT/home/personalities/kawari"; mkdir -p "$OUT/home/personalities/kawar
 cp $KD/*.d64 "$OUT/home/personalities/kawari/"
 python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' \
     $W/kawari-disks/kawari_inside.zip "$OUT/home/personalities/kawari/"
+# kawarifast: the same machine with the fast ROM pair, made from the stock
+# ROMs just copied (FASTROMS in local.cfg; without it, the Kawari alone)
+FASTROMS=$FASTROMS FASTDRIVE_1541=$FASTDRIVE_1541 sh "$HERE/tools/add-fastroms.sh" $K "$OUT/home/personalities/kawari"
 fi
 
 for fam in vice amiga; do
