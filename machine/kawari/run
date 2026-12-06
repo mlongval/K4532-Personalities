@@ -36,8 +36,12 @@ if [ "$(basename "$0")" = kawarifast ]; then
     # keywords: GRAPHIC 3,0 a 320x200x16 picture, LINE, BOX, FILL, CIRCLE, TEXT, COPY, SCROLL,
     # PALETTE, POINT( ), GRAPHIC 1 the 80 columns, GRAPHIC 0 back (STOP-RESTORE too).
     # A demo of each: LOAD"MENU",10 and RUN
+    # A 16 MB REU is part of this machine: STASH, FETCH, SWAP; banks 128-255 are a RAM disk,
+    # device 1 (SAVE"NAME",1  LOAD"NAME",1  LOAD"$",1  SCRATCH"NAME").  It is kept in
+    # kawarifast.reu beside the disks when the emulator is left by its menu (F12, Quit).
     set -- -basic $V/share/vice/C64/basic-$R.bin -kernal $V/share/vice/C64/kernal-$R.bin "$@"
     [ $R = kawari ] && [ -f $V/share/vice/C64/kawari-ext.bin ] && set -- -cart8 $V/share/vice/C64/kawari-ext.bin "$@"
+    [ $R = kawari ] && set -- -reu -reusize 16384 -reuimage "$D/kawarifast.reu" -reuimagerw "$@"
     [ -f "$D/kawarifast.d64" ] && set -- -drive10type 1541 -10 "$D/kawarifast.d64" "$@"
     # (drive 8 as the 1541 that ROM is for, its true emulation on: the
     # fast protocol is spoken between the two ROMs, bit by bit)

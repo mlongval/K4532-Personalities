@@ -107,6 +107,7 @@ if ext:
     check('%s: the extension ROM at $8000' % NAME, m.mem(0x8000, 0x9FFF) == open(ROMS + 'kawari-ext.bin', 'rb').read())
     check('boots as C-64 KAWARI FAST, 30719 BASIC BYTES FREE',
           any('c-64 kawari fast' in l for l in m.screen()) and any('30719' in l for l in m.screen()))
+    check('the 16 MB REU is found', m.mem(0x02A3, 0x02A3)[0] == 0xF0)
     check('yellow on blue', m.mem(0x0286, 0x0286)[0] == 7 and m.mem(0xD800, 0xD800 + 80)[45] & 15 == 7)
 else:
     check('boots to 38911 BASIC BYTES FREE', any('38911' in l for l in m.screen()))
@@ -148,6 +149,14 @@ if ext:
     check('keywords: GRAPHIC LINE CIRCLE FILL TEXT POINT', any(l.startswith('k= 5  2  3') for l in m.screen()))
     m.type('\\x93graphic1:print"eighty":poke780,peek(53303):graphic0')
     check('GRAPHIC 1: the 80-column mode, and back', m.mem(780, 780)[0] == 0x11 and not any('error' in l for l in m.screen()))
+    m.type('\\x93stash 1000,1024,0,5:print"{clr}":fetch 1000,1024,0,5'.replace('{clr}', '\\x93'))
+    check('STASH and FETCH: the screen comes back', any('stash 1000' in l for l in m.screen()))
+    m.type('\\x9310 rem on the ram disk')
+    m.type('save"t",1:new')
+    m.type('load"t",1')
+    m.type('\\x93list')
+    check('RAM disk: SAVE"T",1, NEW, LOAD"T",1', any(l == '10 rem on the ram disk' for l in m.screen()))
+    m.type('scratch"t":new')
     m.type('\\x93load"menu",10')
     check('the demo menu loads from drive 10', not any('error' in l for l in m.screen()))
     m.type('new')
